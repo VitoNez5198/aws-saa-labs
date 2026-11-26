@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --aws-bg: #0f1419;
+  --aws-topbar: #0f1b2a;
+  --aws-sidebar: #111821;
+  --aws-surface: #161e2d;
+  --aws-surface-hover: #1c2638;
+  --aws-border: #263241;
+  --aws-text: #f2f3f3;
+  --aws-text-muted: #a9b4c2;
+  --aws-link: #539fe5;
+  --aws-accent: #ff9900;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+}
+
+body {
+  background-color: var(--aws-bg);
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(30, 58, 95, 0.22), transparent 45%),
+    radial-gradient(circle at 85% 10%, rgba(255, 153, 0, 0.06), transparent 35%);
+  background-attachment: fixed;
+  color: var(--aws-text);
+  font-family:
+    'Amazon Ember', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-modal {
+  animation: modalEnter 180ms ease-out both;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f1419;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2b394a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3d4f66;
+}
