@@ -1,0 +1,60 @@
+<mxfile host="app.diagrams.net" modified="2026-11-26T18:10:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="lab07-ec2-imdsv2" name="Lab 07 EC2 Launch Template e IMDSv2">
+    <mxGraphModel dx="1200" dy="580" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1160" pageHeight="540" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="region_box" value="AWS Region (us-east-1) — Launch Template, IMDSv2 y Golden AMI" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;pointerEvents=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#147EBA;fillColor=#FFFFFF;verticalAlign=top;align=left;spacingLeft=32;fontColor=#147EBA;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="25" width="1100" height="485" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ssm_ami" value="SSM Parameter&#xa;(AMI AL2023)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.systems_manager;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="80" y="135" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lt_box" value="EC2 Launch Template&#xa;HttpTokens = required (IMDSv2)&#xa;+ User Data (Servidor HTTP)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8EE;strokeColor=#ED7100;strokeWidth=1.5;fontColor=#232F3E;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="255" y="130" width="225" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="vpc_box" value="Public Subnet (SG-Web: TCP 80)" style="points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];outlineConnect=0;html=1;whiteSpace=wrap;fontSize=11;fontStyle=1;pointerEvents=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_security_group;strokeColor=#248814;fillColor=#F2F8F0;verticalAlign=top;align=left;spacingLeft=32;fontColor=#248814;" vertex="1" parent="1">
+          <mxGeometry x="570" y="85" width="525" height="215" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ec2" value="Amazon EC2&#xa;(t2.micro / t3.micro)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=#ffffff;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;labelBackgroundColor=#F2F8F0;" vertex="1" parent="1">
+          <mxGeometry x="640" y="135" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="imds_box" value="IMDSv2 (169.254.169.254)&#xa;PUT token -&gt; 200 OK&#xa;Sin token (IMDSv1) -&gt; 401" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DD344C;fontColor=#232F3E;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="845" y="130" width="215" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ami_box" value="Golden AMI + Snapshot EBS (Arranque rapido sin esperar User Data)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#232F3E;strokeWidth=1.3;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fontSize=11;fontStyle=1;fontColor=#232F3E;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="330" width="1015" height="145" as="geometry" />
+        </mxCell>
+
+        <mxCell id="golden_ami" value="Golden AMI&#xa;(Lista para ASG)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8EE;strokeColor=#ED7100;strokeWidth=1.4;fontColor=#232F3E;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="580" y="380" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="new_ec2" value="Nueva EC2&#xa;(Arranque en segundos)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=#ffffff;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;labelBackgroundColor=#F8FAFC;" vertex="1" parent="1">
+          <mxGeometry x="920" y="370" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" value="AMI ID" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#545B64;strokeWidth=1.4;endArrow=classic;fontSize=10;fontColor=#545B64;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ssm_ami" target="lt_box"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Lanza" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#ED7100;strokeWidth=1.4;endArrow=classic;fontSize=10;fontColor=#ED7100;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="lt_box" target="ec2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Token PUT" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DD344C;strokeWidth=1.4;endArrow=classic;fontSize=10;fontColor=#DD344C;labelBackgroundColor=#F2F8F0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ec2" target="imds_box"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="create-image" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#545B64;strokeWidth=1.4;dashed=1;endArrow=classic;fontSize=10;fontColor=#545B64;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.8;entryX=0.5;entryY=0;" edge="1" parent="1" source="ec2" target="golden_ami">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="598" y="183" />
+              <mxPoint x="598" y="315" />
+              <mxPoint x="670" y="315" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="Escala rapido" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#248814;strokeWidth=1.4;endArrow=classic;fontSize=10;fontColor=#248814;labelBackgroundColor=#F8FAFC;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="golden_ami" target="new_ec2"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

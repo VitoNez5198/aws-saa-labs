@@ -22,8 +22,9 @@ Alineado a los 4 dominios oficiales de **AWS Certified Solutions Architect – A
 - **Lab 03:** [VPC Peering (No-Transitividad) y Acceso sin SSH con SSM Session Manager](modulos/02-networking-vpc/labs/lab-03-vpc-peering-ssm/README.md) — Costo: \$0.00 USD
 
 ## Módulo 03 — Cómputo, Balanceo y Alta Disponibilidad
-- **Lab 01:** EC2, User Data, AMIs e IMDSv2 — Costo estimado: \$0.00 USD (Free Tier)
-- **Lab 02:** Application Load Balancer + Auto Scaling Group Multi-AZ — Requiere aprobación de costo (ALB ~\$0.0225/h)
+- **Lab 01:** [EC2, Launch Templates, User Data, Golden AMI e IMDSv2](modulos/03-compute-ec2-asg-elb/labs/lab-01-ec2-launch-template-imdsv2/README.md) — Costo: \$0.00 USD (Free Tier)
+- **Lab 02:** [Application Load Balancer, Target Groups y ASG Multi-AZ](modulos/03-compute-ec2-asg-elb/labs/lab-02-alb-target-group-asg/README.md) — Costo: \$0.00 USD Free Tier (~\$0.03 USD/h sin Free Tier — requiere aprobación)
+- **Lab 03:** [Políticas de Auto Scaling, Simulación de Fallo y Costos EC2](modulos/03-compute-ec2-asg-elb/labs/lab-03-asg-scaling-policies-cost/README.md) — Costo: \$0.00 USD (Free Tier)
 
 ## Módulo 04 — Almacenamiento y CDN
 - **Lab 01:** Amazon S3 (Bucket Policies, Versionado, Lifecycle y Presigned URLs) — Costo: \$0.00 USD (Free Tier)

@@ -5,6 +5,9 @@ import { lab03SecretosCifrado } from './lab-03-secretos-cifrado';
 import { lab04VpcMultiAz } from './lab-04-vpc-multi-az';
 import { lab05SgNaclEndpoints } from './lab-05-sg-nacl-endpoints';
 import { lab06PeeringSsm } from './lab-06-peering-ssm';
+import { lab07Ec2Imdsv2 } from './lab-07-ec2-imdsv2';
+import { lab08AlbAsg } from './lab-08-alb-asg';
+import { lab09AsgScalingCost } from './lab-09-asg-scaling-cost';
 
 export const LABS: LabDefinition[] = [
   lab01GobiernoCuenta,
@@ -13,6 +16,9 @@ export const LABS: LabDefinition[] = [
   lab04VpcMultiAz,
   lab05SgNaclEndpoints,
   lab06PeeringSsm,
+  lab07Ec2Imdsv2,
+  lab08AlbAsg,
+  lab09AsgScalingCost,
 ];
 
 export const MODULES_CATALOG: ModuleCatalogEntry[] = [
@@ -80,16 +86,23 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
       {
         id: 'lab-07-ec2-imdsv2',
         labNumber: 'Lab 01',
-        title: 'EC2, User Data, AMIs e IMDSv2',
+        title: 'EC2, Launch Templates, User Data, Golden AMI e IMDSv2',
         costLabel: 'USD 0.00 (Free Tier)',
-        ready: false,
+        ready: true,
       },
       {
         id: 'lab-08-alb-asg',
         labNumber: 'Lab 02',
-        title: 'Application Load Balancer + Auto Scaling Group Multi-AZ',
-        costLabel: 'Requiere aprobación',
-        ready: false,
+        title: 'Application Load Balancer + Target Group + ASG Multi-AZ',
+        costLabel: 'Free Tier / ~USD 0.03',
+        ready: true,
+      },
+      {
+        id: 'lab-09-asg-scaling-cost',
+        labNumber: 'Lab 03',
+        title: 'Políticas ASG, Simulación de Fallo y Costos EC2',
+        costLabel: 'USD 0.00 (Free Tier)',
+        ready: true,
       },
     ],
   },
@@ -99,7 +112,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'High-Performing + Cost-Optimized',
     labs: [
       {
-        id: 'lab-09-s3-lifecycle',
+        id: 'lab-10-s3-lifecycle',
         labNumber: 'Lab 01',
         title: 'Amazon S3: Policies, Versionado, Lifecycle y Presigned URLs',
         costLabel: 'USD 0.00 (Free Tier)',
@@ -113,7 +126,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Resilient + High-Performing',
     labs: [
       {
-        id: 'lab-10-dynamodb',
+        id: 'lab-11-dynamodb',
         labNumber: 'Lab 01',
         title: 'DynamoDB: Partition/Sort Keys, GSI, Query vs Scan y TTL',
         costLabel: 'USD 0.00 (Free Tier)',
@@ -127,7 +140,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Resilient + High-Performing',
     labs: [
       {
-        id: 'lab-11-apigw-lambda',
+        id: 'lab-12-apigw-lambda',
         labNumber: 'Lab 01',
         title: 'API Gateway HTTP + AWS Lambda + DynamoDB',
         costLabel: 'USD 0.00 (Free Tier)',
@@ -141,7 +154,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Secure + Operational',
     labs: [
       {
-        id: 'lab-12-cw-cloudtrail',
+        id: 'lab-13-cw-cloudtrail',
         labNumber: 'Lab 01',
         title: 'CloudWatch Alarms + CloudTrail Event History',
         costLabel: 'USD 0.00 (Free Tier)',
@@ -155,7 +168,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Operational + Resilient',
     labs: [
       {
-        id: 'lab-13-cloudformation-terraform',
+        id: 'lab-14-cloudformation-terraform',
         labNumber: 'Lab 01',
         title: 'CloudFormation y Terraform sobre VPC',
         costLabel: 'USD 0.00',

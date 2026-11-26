@@ -14,9 +14,9 @@ Repositorio personal de estudio y laboratorios prácticos para **AWS Certified S
 
 | Módulo | Dominio principal SAA-C03 | Labs listos | Estado |
 | :---: | :--- | :---: | :---: |
-| 01 | [IAM, Seguridad y Control de Costos](modulos/01-iam-y-seguridad/README.md) | 3/3 | En curso |
+| 01 | [IAM, Seguridad y Control de Costos](modulos/01-iam-y-seguridad/README.md) | 3/3 | Listo para practicar |
 | 02 | [Networking y VPC](modulos/02-networking-vpc/README.md) | 3/3 | Listo para practicar |
-| 03 | Cómputo, Balanceo y Alta Disponibilidad | 0/2 | Pendiente |
+| 03 | [Cómputo, Balanceo y Alta Disponibilidad](modulos/03-compute-ec2-asg-elb/README.md) | 3/3 | Listo para practicar |
 | 04 | Almacenamiento y CDN | 0/1 | Pendiente |
 | 05 | Bases de Datos y Caché | 0/1 | Pendiente |
 | 06 | Serverless e Integración | 0/1 | Pendiente |

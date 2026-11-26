@@ -1,0 +1,55 @@
+<mxfile host="app.diagrams.net" modified="2026-11-26T18:10:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="lab09-asg-scaling-cost" name="Lab 09 Politicas ASG y Optimizacion de Costos EC2">
+    <mxGraphModel dx="1200" dy="580" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1160" pageHeight="540" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="top_box" value="Lab Practico ($0.00 Free Tier): Auto Scaling Group + Target Tracking + Simulacion de Fallo" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#ED7100;strokeWidth=1.4;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontSize=12;fontStyle=1;fontColor=#ED7100;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="25" width="1100" height="260" as="geometry" />
+        </mxCell>
+
+        <mxCell id="cw" value="CloudWatch Alarms&#xa;(CPU &gt; 50%)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch;labelBackgroundColor=#F8FAFC;" vertex="1" parent="1">
+          <mxGeometry x="90" y="105" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="policy_box" value="Scaling Policies&#xa;1. Target Tracking (CPU 50%)&#xa;2. Scheduled Action" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E7157B;fontColor=#232F3E;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="355" y="100" width="215" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="asg_ec2" value="Auto Scaling Group&#xa;(Min 1 · Max 2 · t2/t3.micro)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=#ffffff;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;labelBackgroundColor=#F8FAFC;" vertex="1" parent="1">
+          <mxGeometry x="720" y="105" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fail_box" value="Simulacion de Fallo (sin carga):&#xa;set-instance-health Unhealthy&#xa;-&gt; ASG reemplaza automaticamente" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF1F2;strokeColor=#DD344C;fontColor=#9F1239;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="885" y="100" width="215" height="72" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1" value="Dispara alarma" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E7157B;strokeWidth=1.4;endArrow=classic;fontSize=10;fontColor=#E7157B;labelBackgroundColor=#F8FAFC;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="cw" target="policy_box"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="Scale Out / In" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#ED7100;strokeWidth=1.4;endArrow=classic;fontSize=10;fontColor=#ED7100;labelBackgroundColor=#F8FAFC;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="policy_box" target="asg_ec2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="Auto-healing" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#DD344C;strokeWidth=1.4;dashed=1;endArrow=classic;fontSize=10;fontColor=#DD344C;labelBackgroundColor=#F8FAFC;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="asg_ec2" target="fail_box"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- Bloque inferior: Modelos de Compra EC2 -->
+        <mxCell id="cost_box" value="Criterio SAA-C03: Modelos de Compra EC2 (Elegir segun carga y tolerancia a interrupcion)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F2F8F0;strokeColor=#248814;strokeWidth=1.4;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontSize=12;fontStyle=1;fontColor=#248814;pointerEvents=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="315" width="1100" height="195" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m1" value="On-Demand&#xa;Cargas cortas e impredecibles&#xa;Sin compromiso (0% desc.)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#545B64;fontColor=#232F3E;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="55" y="375" width="225" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m2" value="Savings Plans / Reserved&#xa;Carga estable 1 o 3 anos&#xa;Hasta 72% de ahorro" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#248814;fontColor=#232F3E;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="325" y="375" width="235" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m3" value="Spot Instances&#xa;Stateless / Batch / Tolerante&#xa;Hasta 90% ahorro (aviso 2 min)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF8EE;strokeColor=#FF9900;fontColor=#232F3E;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="605" y="375" width="235" height="85" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m4" value="Dedicated Host&#xa;Licencias BYOL por socket/core&#xa;Cumplimiento fisico estricto" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#147EBA;fontColor=#232F3E;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="885" y="375" width="220" height="85" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
