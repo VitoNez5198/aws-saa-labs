@@ -6,6 +6,6 @@
 - [01 — Gobierno de Cuenta, Evaluación IAM y Control de Costos](notas/01-iam-gobierno-y-costos.md)
 
 ## Laboratorios
-1. [Lab 01: Gobierno de Cuenta, AWS Budgets, CLI y Evaluación de Políticas IAM](labs/lab-01-gobierno-cuenta-iam-budgets-cli/README.md) — En curso (\$0.00 USD)
-2. `Lab 02: IAM Roles para EC2, STS AssumeRole y Políticas JSON` — Pendiente
-3. `Lab 03: Cifrado y Secretos (SSM Parameter Store / KMS / Secrets Manager)` — Pendiente
+1. [Lab 01: Gobierno de Cuenta, AWS Budgets, CLI y Evaluación de Políticas IAM](labs/lab-01-gobierno-cuenta-iam-budgets-cli/README.md) — Costo: \$0.00 USD
+2. [Lab 02: IAM Roles para EC2, AWS STS (AssumeRole) y Políticas JSON](labs/lab-02-iam-roles-ec2-sts/README.md) — Costo: \$0.00 USD (Free Tier)
+3. [Lab 03: Secretos y Cifrado (SSM Parameter Store, KMS y Secrets Manager)](labs/lab-03-secretos-ssm-kms/README.md) — Costo: \$0.00 USD

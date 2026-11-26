@@ -13,13 +13,13 @@ Alineado a los 4 dominios oficiales de **AWS Certified Solutions Architect – A
 
 ## Módulo 01 — IAM, Seguridad y Control de Costos
 - **Lab 01:** [Gobierno de Cuenta, AWS Budgets, CLI y Evaluación de Políticas IAM](modulos/01-iam-y-seguridad/labs/lab-01-gobierno-cuenta-iam-budgets-cli/README.md) — Costo: \$0.00 USD
-- **Lab 02:** IAM Roles para EC2, STS `AssumeRole` y políticas JSON de menor privilegio — Costo estimado: \$0.00 USD (Free Tier `t2.micro`/`t3.micro`)
-- **Lab 03:** Secretos y cifrado (SSM Parameter Store estándar vs KMS / Secrets Manager) — Costo estimado: \$0.00 USD (variante SSM + AWS Managed Key) o ~\$0.25 USD con aprobación previa
+- **Lab 02:** [IAM Roles para EC2, AWS STS (AssumeRole) y Políticas JSON](modulos/01-iam-y-seguridad/labs/lab-02-iam-roles-ec2-sts/README.md) — Costo: \$0.00 USD (Free Tier)
+- **Lab 03:** [Secretos y Cifrado: SSM Parameter Store, KMS y Secrets Manager](modulos/01-iam-y-seguridad/labs/lab-03-secretos-ssm-kms/README.md) — Costo: \$0.00 USD
 
 ## Módulo 02 — Networking y VPC
-- **Lab 01:** Diseño de VPC Multi-AZ (subnets públicas/privadas, IGW, tablas de rutas) — Costo: \$0.00 USD
-- **Lab 02:** Security Groups vs NACLs y VPC Gateway Endpoint a S3 — Costo: \$0.00 USD
-- **Lab 03:** Acceso privado y salida a internet (SSM Session Manager / NAT Gateway bajo aprobación de costo)
+- **Lab 01:** [Diseño de VPC Multi-AZ (Subnets públicas/privadas, IGW y Route Tables)](modulos/02-networking-vpc/labs/lab-01-vpc-multi-az/README.md) — Costo: \$0.00 USD
+- **Lab 02:** [Security Groups vs NACLs y VPC Gateway Endpoint a S3](modulos/02-networking-vpc/labs/lab-02-sg-nacl-gateway-endpoint/README.md) — Costo: \$0.00 USD
+- **Lab 03:** [VPC Peering (No-Transitividad) y Acceso sin SSH con SSM Session Manager](modulos/02-networking-vpc/labs/lab-03-vpc-peering-ssm/README.md) — Costo: \$0.00 USD
 
 ## Módulo 03 — Cómputo, Balanceo y Alta Disponibilidad
 - **Lab 01:** EC2, User Data, AMIs e IMDSv2 — Costo estimado: \$0.00 USD (Free Tier)
@@ -27,20 +27,15 @@ Alineado a los 4 dominios oficiales de **AWS Certified Solutions Architect – A
 
 ## Módulo 04 — Almacenamiento y CDN
 - **Lab 01:** Amazon S3 (Bucket Policies, Versionado, Lifecycle y Presigned URLs) — Costo: \$0.00 USD (Free Tier)
-- **Lab 02:** S3 privado detrás de CloudFront (OAC) — Costo: \$0.00 USD (Free Tier)
-- **Lab 03:** EBS (`gp3`, snapshots, cifrado) y EFS compartido Multi-AZ
 
 ## Módulo 05 — Bases de Datos y Caché
-- **Lab 01:** RDS en subnet privada con Security Groups encadenados — Requiere verificación Free Tier/costo
-- **Lab 02:** DynamoDB (Partition/Sort Keys, GSI, `Query` vs `Scan`, TTL) — Costo: \$0.00 USD (Free Tier)
+- **Lab 01:** DynamoDB (Partition/Sort Keys, GSI, `Query` vs `Scan`, TTL) — Costo: \$0.00 USD (Free Tier)
 
 ## Módulo 06 — Serverless e Integración
 - **Lab 01:** API Gateway HTTP + Lambda + DynamoDB — Costo: \$0.00 USD (Free Tier)
-- **Lab 02:** Desacoplamiento con SQS (DLQ, Visibility Timeout) + SNS Fan-out — Costo: \$0.00 USD (Free Tier)
 
 ## Módulo 07 — Observabilidad y Gobernanza
 - **Lab 01:** CloudWatch (Metrics, Logs, Alarms) + CloudTrail Event History — Costo: \$0.00 USD (Free Tier)
 
 ## Módulo 08 — Infraestructura como Código (IaC)
-- **Lab 01:** Fundamentos de CloudFormation (stack YAML y drift detection)
-- **Lab 02:** Reconstrucción de arquitectura VPC + cómputo con Terraform
+- **Lab 01:** CloudFormation y Terraform sobre VPC — Costo: \$0.00 USD

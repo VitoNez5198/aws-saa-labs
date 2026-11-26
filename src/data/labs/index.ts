@@ -1,7 +1,19 @@
 import type { LabDefinition, ModuleCatalogEntry } from '../../types/lab';
 import { lab01GobiernoCuenta } from './lab-01-gobierno-cuenta';
+import { lab02IamRolesSts } from './lab-02-iam-roles-sts';
+import { lab03SecretosCifrado } from './lab-03-secretos-cifrado';
+import { lab04VpcMultiAz } from './lab-04-vpc-multi-az';
+import { lab05SgNaclEndpoints } from './lab-05-sg-nacl-endpoints';
+import { lab06PeeringSsm } from './lab-06-peering-ssm';
 
-export const LABS: LabDefinition[] = [lab01GobiernoCuenta];
+export const LABS: LabDefinition[] = [
+  lab01GobiernoCuenta,
+  lab02IamRolesSts,
+  lab03SecretosCifrado,
+  lab04VpcMultiAz,
+  lab05SgNaclEndpoints,
+  lab06PeeringSsm,
+];
 
 export const MODULES_CATALOG: ModuleCatalogEntry[] = [
   {
@@ -21,14 +33,14 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
         labNumber: 'Lab 02',
         title: 'IAM Roles para EC2, STS AssumeRole y Políticas JSON',
         costLabel: 'USD 0.00 (Free Tier)',
-        ready: false,
+        ready: true,
       },
       {
         id: 'lab-03-secretos-cifrado',
         labNumber: 'Lab 03',
         title: 'SSM Parameter Store, KMS y Secrets Manager',
-        costLabel: 'USD 0.00 / Aprobación',
-        ready: false,
+        costLabel: 'USD 0.00',
+        ready: true,
       },
     ],
   },
@@ -42,14 +54,21 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
         labNumber: 'Lab 01',
         title: 'Diseño de VPC Multi-AZ (Subnets, IGW, Route Tables)',
         costLabel: 'USD 0.00',
-        ready: false,
+        ready: true,
       },
       {
         id: 'lab-05-sg-nacl-endpoints',
         labNumber: 'Lab 02',
         title: 'Security Groups vs NACLs y VPC Gateway Endpoint S3',
         costLabel: 'USD 0.00',
-        ready: false,
+        ready: true,
+      },
+      {
+        id: 'lab-06-peering-ssm',
+        labNumber: 'Lab 03',
+        title: 'VPC Peering (No-Transitividad) y SSM Session Manager',
+        costLabel: 'USD 0.00',
+        ready: true,
       },
     ],
   },
@@ -59,14 +78,14 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Resilient + High-Performing',
     labs: [
       {
-        id: 'lab-06-ec2-imdsv2',
+        id: 'lab-07-ec2-imdsv2',
         labNumber: 'Lab 01',
         title: 'EC2, User Data, AMIs e IMDSv2',
         costLabel: 'USD 0.00 (Free Tier)',
         ready: false,
       },
       {
-        id: 'lab-07-alb-asg',
+        id: 'lab-08-alb-asg',
         labNumber: 'Lab 02',
         title: 'Application Load Balancer + Auto Scaling Group Multi-AZ',
         costLabel: 'Requiere aprobación',
@@ -80,7 +99,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'High-Performing + Cost-Optimized',
     labs: [
       {
-        id: 'lab-08-s3-lifecycle',
+        id: 'lab-09-s3-lifecycle',
         labNumber: 'Lab 01',
         title: 'Amazon S3: Policies, Versionado, Lifecycle y Presigned URLs',
         costLabel: 'USD 0.00 (Free Tier)',
@@ -94,7 +113,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Resilient + High-Performing',
     labs: [
       {
-        id: 'lab-09-dynamodb',
+        id: 'lab-10-dynamodb',
         labNumber: 'Lab 01',
         title: 'DynamoDB: Partition/Sort Keys, GSI, Query vs Scan y TTL',
         costLabel: 'USD 0.00 (Free Tier)',
@@ -108,7 +127,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Resilient + High-Performing',
     labs: [
       {
-        id: 'lab-10-apigw-lambda',
+        id: 'lab-11-apigw-lambda',
         labNumber: 'Lab 01',
         title: 'API Gateway HTTP + AWS Lambda + DynamoDB',
         costLabel: 'USD 0.00 (Free Tier)',
@@ -122,7 +141,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Secure + Operational',
     labs: [
       {
-        id: 'lab-11-cw-cloudtrail',
+        id: 'lab-12-cw-cloudtrail',
         labNumber: 'Lab 01',
         title: 'CloudWatch Alarms + CloudTrail Event History',
         costLabel: 'USD 0.00 (Free Tier)',
@@ -136,7 +155,7 @@ export const MODULES_CATALOG: ModuleCatalogEntry[] = [
     domain: 'Operational + Resilient',
     labs: [
       {
-        id: 'lab-12-cloudformation-terraform',
+        id: 'lab-13-cloudformation-terraform',
         labNumber: 'Lab 01',
         title: 'CloudFormation y Terraform sobre VPC',
         costLabel: 'USD 0.00',
