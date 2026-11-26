@@ -151,6 +151,8 @@ export const lab05SgNaclEndpoints: LabDefinition = {
     {
       id: 'parte-a',
       title: 'Parte A — Encadenar Security Groups (Stateful)',
+      partOutcome:
+        'Aislaste la capa de aplicación para que acepte peticiones únicamente desde la capa web sin depender de IPs fijas.',
       steps: [
         {
           id: 'l5-a1',
@@ -161,19 +163,30 @@ export const lab05SgNaclEndpoints: LabDefinition = {
               id: 'l5-cmd-a1-web',
               title: 'Crear SG-Web y abrir puerto 80',
               language: 'powershell',
+              explanation: 'Crea el firewall de la capa web dentro de tu VPC y devuelve su ID.',
               code: 'aws ec2 create-security-group --group-name "lab05-sg-web" --description "Acceso HTTP publico" --vpc-id "{{VPC_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "GroupId" --output text',
+              outcome: 'Tienes el ID de SG-Web para autorizar su puerto 80 y referenciarlo desde SG-App.',
             },
             {
               id: 'l5-cmd-a1-app',
               title: 'Autorizar 80 en SG-Web y crear SG-App referenciando SG-Web',
               language: 'powershell',
+              explanation: 'Abre HTTP 80 en SG-Web y crea el Security Group de la capa privada.',
               code: 'aws ec2 authorize-security-group-ingress --group-id "{{SG_WEB_ID}}" --protocol tcp --port 80 --cidr "0.0.0.0/0" --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 create-security-group --group-name "lab05-sg-app" --description "Acepta 8080 solo desde SG-Web" --vpc-id "{{VPC_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "GroupId" --output text',
+              commandBreakdown: [
+                { command: 'authorize-security-group-ingress', purpose: 'Permite tráfico HTTP 80 entrante en SG-Web.' },
+                { command: 'create-security-group (sg-app)', purpose: 'Crea el Security Group para la capa de aplicación.' },
+              ],
+              outcome: 'SG-Web ya recibe HTTP y SG-App quedó creado para encadenarse.',
             },
             {
               id: 'l5-cmd-a1-ref',
               title: 'Regla 8080 en SG-App desde SG-Web',
               language: 'powershell',
+              explanation:
+                'Autoriza tráfico al puerto 8080 usando --source-group en lugar de una IP o CIDR.',
               code: 'aws ec2 authorize-security-group-ingress --group-id "{{SG_APP_ID}}" --protocol tcp --port 8080 --source-group "{{SG_WEB_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              outcome: 'Cualquier instancia con SG-Web puede hablar con SG-App por el puerto 8080 aunque escale y cambie de IP.',
             },
           ],
           captureVariables: ['SG_WEB_ID', 'SG_APP_ID'],
@@ -183,6 +196,8 @@ export const lab05SgNaclEndpoints: LabDefinition = {
     {
       id: 'parte-b',
       title: 'Parte B — Network ACL Stateless y Puertos Efímeros',
+      partOutcome:
+        'Configuraste reglas explícitas de bloqueo por número y la regla de retorno para puertos efímeros que exige una NACL stateless.',
       steps: [
         {
           id: 'l5-b1',
@@ -193,13 +208,23 @@ export const lab05SgNaclEndpoints: LabDefinition = {
               id: 'l5-cmd-b1-create',
               title: 'Crear Network ACL',
               language: 'powershell',
+              explanation: 'Crea una NACL vacía personalizada (por defecto bloquea todo entrada y salida hasta agregar reglas).',
               code: 'aws ec2 create-network-acl --vpc-id "{{VPC_ID}}" --tag-specifications "ResourceType=network-acl,Tags=[{Key=Name,Value=lab05-nacl}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "NetworkAcl.NetworkAclId" --output text',
+              outcome: 'Obtienes el ID de la NACL para cargar las reglas numeradas.',
             },
             {
               id: 'l5-cmd-b1-rules',
               title: 'Agregar reglas Inbound y Outbound (efímeros 1024-65535)',
               language: 'powershell',
+              explanation:
+                'Demuestra el orden de evaluación (#90 Deny vence antes que reglas más altas) y habilita el retorno TCP por puertos efímeros porque la NACL es stateless.',
               code: 'aws ec2 create-network-acl-entry --network-acl-id "{{NACL_ID}}" --rule-number 90 --protocol tcp --port-range "From=22,To=22" --cidr-block "0.0.0.0/0" --rule-action deny --ingress --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 create-network-acl-entry --network-acl-id "{{NACL_ID}}" --rule-number 100 --protocol tcp --port-range "From=80,To=80" --cidr-block "0.0.0.0/0" --rule-action allow --ingress --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 create-network-acl-entry --network-acl-id "{{NACL_ID}}" --rule-number 100 --protocol tcp --port-range "From=1024,To=65535" --cidr-block "0.0.0.0/0" --rule-action allow --egress --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'rule-number 90 --rule-action deny', purpose: 'Bloquea explícitamente puerto 22 SSH antes de evaluar reglas posteriores.' },
+                { command: 'rule-number 100 --ingress (80)', purpose: 'Permite entrada HTTP en el puerto 80.' },
+                { command: 'rule-number 100 --egress (1024-65535)', purpose: 'Permite la salida de respuestas TCP hacia los puertos efímeros del cliente.' },
+              ],
+              outcome: 'La NACL bloquea SSH y permite tráfico HTTP bidireccional completo.',
             },
           ],
           captureVariables: ['NACL_ID'],
@@ -209,6 +234,8 @@ export const lab05SgNaclEndpoints: LabDefinition = {
     {
       id: 'parte-c',
       title: 'Parte C — Crear VPC Gateway Endpoint para Amazon S3 (USD 0.00)',
+      partOutcome:
+        'Habilitaste conectividad privada y gratuita desde tu tabla de rutas privada hacia Amazon S3 sin pasar por internet ni NAT Gateway.',
       steps: [
         {
           id: 'l5-c1',
@@ -219,7 +246,11 @@ export const lab05SgNaclEndpoints: LabDefinition = {
               id: 'l5-cmd-c1',
               title: 'Crear VPC Gateway Endpoint S3',
               language: 'powershell',
+              explanation:
+                'Crea un endpoint de tipo Gateway en la red troncal de AWS asociado a tu tabla de rutas privada.',
               code: 'aws ec2 create-vpc-endpoint `\n  --vpc-id "{{VPC_ID}}" `\n  --vpc-endpoint-type Gateway `\n  --service-name "com.amazonaws.{{REGION}}.s3" `\n  --route-table-ids "{{PRIV_RT_ID}}" `\n  --region {{REGION}} --profile {{PROFILE_ADMIN}} `\n  --query "VpcEndpoint.VpcEndpointId" --output text',
+              outcome:
+                'AWS agrega automáticamente una ruta con el Prefix List de S3 hacia este endpoint en Private-RT sin costo alguno.',
             },
           ],
           captureVariables: ['VPCE_ID'],

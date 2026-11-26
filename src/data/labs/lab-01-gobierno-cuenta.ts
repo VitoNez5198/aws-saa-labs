@@ -212,6 +212,8 @@ export const lab01GobiernoCuenta: LabDefinition = {
       id: 'parte-a',
       title: 'Parte A — Auditoría o Configuración Inicial (Consola AWS)',
       subtitle: 'Si ya hiciste estos pasos antes en tu cuenta, úsalos como checklist rápido en 2 minutos.',
+      partOutcome:
+        'Tu cuenta Root quedó aislada con MFA, las alertas gratuitas de gasto están activas y operas diariamente con tu usuario administrativo.',
       steps: [
         {
           id: 'step-a1',
@@ -240,6 +242,8 @@ export const lab01GobiernoCuenta: LabDefinition = {
       id: 'parte-b',
       title: 'Parte B — Perfiles AWS CLI v2 y Verificación STS',
       subtitle: 'Comprueba la identidad administrativa y consulta presupuestos desde PowerShell.',
+      partOutcome:
+        'Validaste que tu perfil local lab-admin autentica contra tu cuenta real y puedes consultar AWS Budgets desde PowerShell.',
       steps: [
         {
           id: 'step-b1',
@@ -250,7 +254,14 @@ export const lab01GobiernoCuenta: LabDefinition = {
               id: 'cmd-b1-version',
               title: 'Verificar AWS CLI v2 y perfil admin',
               language: 'powershell',
+              explanation:
+                'Confirma que AWS CLI v2 está instalado y consulta a AWS STS con qué cuenta e identidad estás autenticado.',
               code: 'aws --version\naws sts get-caller-identity --profile {{PROFILE_ADMIN}} --query "Account" --output text',
+              commandBreakdown: [
+                { command: 'aws --version', purpose: 'Comprueba la versión instalada de AWS CLI v2.' },
+                { command: 'aws sts get-caller-identity', purpose: 'Devuelve el ID de cuenta de 12 dígitos asociado al perfil.' },
+              ],
+              outcome: 'Obtuviste tu Account ID para reutilizarlo en los comandos siguientes.',
               note: 'Si aún no configuraste el perfil, ejecuta antes: aws configure --profile {{PROFILE_ADMIN}}',
             },
           ],
@@ -266,7 +277,9 @@ export const lab01GobiernoCuenta: LabDefinition = {
               id: 'cmd-b2-budgets',
               title: 'Describir presupuestos en AWS Budgets',
               language: 'powershell',
+              explanation: 'Consulta por CLI los presupuestos que configuraste en consola para validar que están activos.',
               code: 'aws budgets describe-budgets --account-id {{ACCOUNT_ID}} --profile {{PROFILE_ADMIN}}',
+              outcome: 'Confirmas tus alertas preventivas de gasto sin abrir el navegador.',
             },
           ],
         },
@@ -276,6 +289,8 @@ export const lab01GobiernoCuenta: LabDefinition = {
       id: 'parte-c',
       title: 'Parte C — Evaluación IAM en vivo (Explicit Deny vs Explicit Allow)',
       subtitle: 'Crea un usuario temporal con ReadOnlyAccess + Explicit Deny sobre ec2:RunInstances.',
+      partOutcome:
+        'Tienes un usuario de pruebas con perfil CLI separado listo para demostrar cómo Explicit Deny anula cualquier Allow.',
       steps: [
         {
           id: 'step-c1',
@@ -286,7 +301,13 @@ export const lab01GobiernoCuenta: LabDefinition = {
               id: 'cmd-c1-user',
               title: 'Crear usuario IAM temporal',
               language: 'powershell',
+              explanation: 'Crea la identidad de prueba y le otorga permisos de solo lectura en toda la cuenta.',
               code: 'aws iam create-user --user-name {{TEST_USER}} --profile {{PROFILE_ADMIN}}\naws iam attach-user-policy --user-name {{TEST_USER}} --policy-arn "arn:aws:iam::aws:policy/ReadOnlyAccess" --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'aws iam create-user', purpose: 'Crea el usuario temporal en IAM.' },
+                { command: 'aws iam attach-user-policy', purpose: 'Le adjunta la política administrada ReadOnlyAccess.' },
+              ],
+              outcome: 'El usuario temporal existe y tiene permiso explícito solo para leer.',
             },
           ],
         },
@@ -299,13 +320,17 @@ export const lab01GobiernoCuenta: LabDefinition = {
               id: 'cmd-c2-json',
               title: 'Contenido de policies/deny-ec2-run.json',
               language: 'json',
+              explanation: 'Regla guardrail que bloquea explícitamente ec2:RunInstances sobre cualquier recurso.',
               code: '{\n  "Version": "2012-10-17",\n  "Statement": [\n    {\n      "Sid": "DenyLaunchEC2Instances",\n      "Effect": "Deny",\n      "Action": [\n        "ec2:RunInstances"\n      ],\n      "Resource": "*"\n    }\n  ]\n}',
+              outcome: 'Entiendes la estructura de una declaración Effect: Deny antes de aplicarla.',
             },
             {
               id: 'cmd-c2-create-policy',
               title: 'Crear y adjuntar política de Explicit Deny',
               language: 'powershell',
+              explanation: 'Registra el JSON como política administrada por el cliente en IAM e imprime su ARN.',
               code: 'aws iam create-policy `\n  --policy-name "Lab01-Deny-EC2-Run" `\n  --policy-document "file://policies/deny-ec2-run.json" `\n  --profile {{PROFILE_ADMIN}} `\n  --query "Policy.Arn" --output text',
+              outcome: 'La política de denegación quedó guardada en IAM lista para adjuntarse.',
               note: 'Ejecútalo ubicado dentro de la carpeta del lab en D:\\Proyectos\\aws-saa-labs\\modulos\\01-iam-y-seguridad\\labs\\lab-01-gobierno-cuenta-iam-budgets-cli',
             },
           ],
@@ -321,7 +346,13 @@ export const lab01GobiernoCuenta: LabDefinition = {
               id: 'cmd-c3-attach',
               title: 'Adjuntar política y crear Access Key',
               language: 'powershell',
+              explanation: 'Aplica el guardrail al usuario de pruebas y genera credenciales programáticas temporales.',
               code: 'aws iam attach-user-policy --user-name {{TEST_USER}} --policy-arn "{{DENY_POLICY_ARN}}" --profile {{PROFILE_ADMIN}}\naws iam create-access-key --user-name {{TEST_USER}} --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'aws iam attach-user-policy', purpose: 'Adjunta Lab01-Deny-EC2-Run al usuario de pruebas.' },
+                { command: 'aws iam create-access-key', purpose: 'Emite AccessKeyId y SecretAccessKey para probar en CLI.' },
+              ],
+              outcome: 'Tienes las llaves del usuario restringido listas para guardarlas en el perfil de auditoría.',
             },
           ],
           captureVariables: ['ACCESS_KEY_ID', 'SECRET_ACCESS_KEY'],
@@ -335,7 +366,12 @@ export const lab01GobiernoCuenta: LabDefinition = {
               id: 'cmd-c4-profile',
               title: 'Configurar perfil temporal en AWS CLI',
               language: 'powershell',
+              explanation: 'Guarda las llaves del usuario de prueba bajo un perfil aislado ({{PROFILE_AUDIT}}).',
               code: 'aws configure set aws_access_key_id "{{ACCESS_KEY_ID}}" --profile {{PROFILE_AUDIT}}\naws configure set aws_secret_access_key "{{SECRET_ACCESS_KEY}}" --profile {{PROFILE_AUDIT}}\naws configure set region {{REGION}} --profile {{PROFILE_AUDIT}}\naws configure set output json --profile {{PROFILE_AUDIT}}',
+              commandBreakdown: [
+                { command: 'aws configure set ... --profile', purpose: 'Aísla llaves, región y formato JSON en un perfil independiente.' },
+              ],
+              outcome: 'Puedes alternar fácilmente entre --profile {{PROFILE_ADMIN}} y --profile {{PROFILE_AUDIT}}.',
             },
           ],
         },

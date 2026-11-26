@@ -19,6 +19,12 @@ export interface CommandSnippet {
   title: string;
   language: 'powershell' | 'json' | 'bash';
   code: string;
+  explanation?: string;
+  commandBreakdown?: {
+    command: string;
+    purpose: string;
+  }[];
+  outcome?: string;
   note?: string;
 }
 
@@ -36,6 +42,7 @@ export interface LabPart {
   id: string;
   title: string;
   subtitle?: string;
+  partOutcome?: string;
   steps: LabStep[];
 }
 

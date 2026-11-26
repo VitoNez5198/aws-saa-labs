@@ -175,6 +175,8 @@ export const lab07Ec2Imdsv2: LabDefinition = {
     {
       id: 'parte-a',
       title: 'Parte A — Consultar AMI oficial en SSM y crear Security Group Web',
+      partOutcome:
+        'Obtuviste el ID actualizado de Amazon Linux 2023 sin hardcodearlo y creaste el Security Group para tráfico HTTP.',
       steps: [
         {
           id: 'l7-a1',
@@ -185,7 +187,10 @@ export const lab07Ec2Imdsv2: LabDefinition = {
               id: 'l7-cmd-a1',
               title: 'Obtener AMI ID oficial desde SSM',
               language: 'powershell',
+              explanation:
+                'Consulta el parámetro público mantenido por AWS para obtener siempre la AMI más reciente de la región sin buscarla a mano.',
               code: 'aws ssm get-parameter --name "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Parameter.Value" --output text',
+              outcome: 'Tienes el ID exacto de la AMI base para usarlo en tu Launch Template.',
             },
           ],
           captureVariables: ['AMI_BASE_ID'],
@@ -199,13 +204,17 @@ export const lab07Ec2Imdsv2: LabDefinition = {
               id: 'l7-cmd-a2',
               title: 'Crear SG Web con puerto 80 abierto',
               language: 'powershell',
+              explanation: 'Crea el Security Group donde luego habilitaremos el puerto 80 para probar el servidor web.',
               code: 'aws ec2 create-security-group --group-name "lab07-sg-web" --description "HTTP 80 temporal" --vpc-id "{{VPC_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "GroupId" --output text',
+              outcome: 'Obtienes el ID del Security Group listo para recibir su regla HTTP.',
             },
             {
               id: 'l7-cmd-a2-rule',
               title: 'Autorizar ingreso HTTP 80 en SG-Web',
               language: 'powershell',
+              explanation: 'Abre el puerto 80 entrante para poder comprobar la respuesta de Apache desde tu PC.',
               code: 'aws ec2 authorize-security-group-ingress --group-id "{{SG_WEB_ID}}" --protocol tcp --port 80 --cidr "0.0.0.0/0" --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              outcome: 'El tráfico HTTP entrante hacia la instancia queda habilitado.',
             },
           ],
           captureVariables: ['SG_WEB_ID'],
@@ -215,6 +224,8 @@ export const lab07Ec2Imdsv2: LabDefinition = {
     {
       id: 'parte-b',
       title: 'Parte B — Crear Launch Template exigiendo IMDSv2 + User Data',
+      partOutcome:
+        'Creaste una plantilla de lanzamiento reutilizable con User Data automatizado y protección IMDSv2 obligatoria contra SSRF.',
       steps: [
         {
           id: 'l7-b1',
@@ -225,7 +236,15 @@ export const lab07Ec2Imdsv2: LabDefinition = {
               id: 'l7-cmd-b1',
               title: 'Crear Launch Template en PowerShell',
               language: 'powershell',
+              explanation:
+                'Codifica en Base64 el script de arranque (User Data), arma la configuración JSON exigiendo HttpTokens=required (IMDSv2) y crea el Launch Template.',
               code: '$ud = @\'\n#!/bin/bash\ndnf install -y httpd\nTOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")\nIID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)\nAZ=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/availability-zone)\necho "<h1>EC2 $IID en $AZ (IMDSv2 OK)</h1>" > /var/www/html/index.html\nsystemctl enable --now httpd\n\'@\n$b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($ud))\n$lt = @{ ImageId="{{AMI_BASE_ID}}"; InstanceType="t2.micro"; UserData=$b64; MetadataOptions=@{HttpEndpoint="enabled"; HttpTokens="required"}; NetworkInterfaces=@(@{DeviceIndex=0; SubnetId="{{SUBNET_ID}}"; AssociatePublicIpAddress=$true; Groups=@("{{SG_WEB_ID}}")}) } | ConvertTo-Json -Depth 5\n$f = Join-Path $env:TEMP "lab07-lt.json"\n$lt | Out-File -Encoding utf8 $f\naws ec2 create-launch-template --launch-template-name "lab07-web-lt" --launch-template-data "file://$f" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "LaunchTemplate.LaunchTemplateId" --output text\nRemove-Item $f',
+              commandBreakdown: [
+                { command: 'ToBase64String($ud)', purpose: 'Convierte el script bash a Base64 como exige EC2 User Data.' },
+                { command: 'MetadataOptions (HttpTokens=required)', purpose: 'Bloquea IMDSv1 inseguro y exige token PUT de IMDSv2.' },
+                { command: 'aws ec2 create-launch-template', purpose: 'Registra la plantilla versión 1 en EC2 e imprime su ID.' },
+              ],
+              outcome: 'Tienes un Launch Template listo para lanzar instancias sueltas o alimentar un ASG.',
             },
           ],
           captureVariables: ['LT_ID'],
@@ -235,6 +254,8 @@ export const lab07Ec2Imdsv2: LabDefinition = {
     {
       id: 'parte-c',
       title: 'Parte C — Lanzar EC2, validar IMDSv2 y crear Golden AMI',
+      partOutcome:
+        'Desplegaste la instancia desde la plantilla y empaquetaste su configuración en una Golden AMI (+ Snapshot) para arranques rápidos.',
       steps: [
         {
           id: 'l7-c1',
@@ -245,13 +266,17 @@ export const lab07Ec2Imdsv2: LabDefinition = {
               id: 'l7-cmd-c1-run',
               title: 'Lanzar EC2 con Launch Template',
               language: 'powershell',
+              explanation: 'Crea la instancia heredando AMI, User Data, red, SG e IMDSv2 desde el Launch Template.',
               code: 'aws ec2 run-instances --launch-template "LaunchTemplateId={{LT_ID}},Version=1" --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=lab07-web-imdsv2}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Instances[0].InstanceId" --output text',
+              outcome: 'La EC2 arranca y ejecuta automáticamente el User Data en el primer inicio.',
             },
             {
               id: 'l7-cmd-c1-ip',
               title: 'Consultar IP pública asignada',
               language: 'powershell',
+              explanation: 'Obtiene la dirección IPv4 pública asignada para probar el servidor web en la pestaña de verificación.',
               code: 'aws ec2 describe-instances --instance-ids "{{INSTANCE_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Reservations[0].Instances[0].PublicIpAddress" --output text',
+              outcome: 'Tienes la IP pública lista para comprobar el resultado del servidor Apache.',
             },
           ],
           captureVariables: ['INSTANCE_ID', 'PUBLIC_IP'],
@@ -265,13 +290,18 @@ export const lab07Ec2Imdsv2: LabDefinition = {
               id: 'l7-cmd-c2-ami',
               title: 'Crear Golden AMI (--no-reboot)',
               language: 'powershell',
+              explanation: 'Captura una imagen preconfigurada de la EC2 con Apache ya instalado.',
               code: 'aws ec2 create-image --instance-id "{{INSTANCE_ID}}" --name "lab07-golden-ami" --no-reboot --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "ImageId" --output text',
+              outcome: 'Creas una Golden AMI reutilizable que arranca en segundos sin esperar User Data.',
             },
             {
               id: 'l7-cmd-c2-snap',
               title: 'Consultar Snapshot EBS de la AMI',
               language: 'powershell',
+              explanation:
+                'Obtiene el ID del snapshot EBS creado detrás de la AMI para poder eliminarlo por completo en el teardown.',
               code: 'aws ec2 describe-images --image-ids "{{GOLDEN_AMI_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Images[0].BlockDeviceMappings[0].Ebs.SnapshotId" --output text',
+              outcome: 'Evitas dejar un snapshot huérfano cobrando almacenamiento tras borrar la AMI.',
             },
           ],
           captureVariables: ['GOLDEN_AMI_ID', 'SNAPSHOT_ID'],

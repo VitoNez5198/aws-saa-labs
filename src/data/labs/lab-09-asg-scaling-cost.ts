@@ -149,6 +149,8 @@ export const lab09AsgScalingCost: LabDefinition = {
     {
       id: 'parte-a',
       title: 'Parte A — Crear ASG ligero (Min 1, Max 2) y Target Tracking 50%',
+      partOutcome:
+        'Desplegaste un Auto Scaling Group gratuito sin ALB y configuraste escalado automático Target Tracking con alarmas automáticas en CloudWatch.',
       steps: [
         {
           id: 'l9-a1',
@@ -159,7 +161,14 @@ export const lab09AsgScalingCost: LabDefinition = {
               id: 'l9-cmd-a1',
               title: 'Crear ASG y consultar instancia inicial',
               language: 'powershell',
+              explanation:
+                'Crea un ASG mínimo (1 a 2 instancias) para practicar políticas de escalado sin pagar balanceador.',
               code: 'aws autoscaling create-auto-scaling-group `\n  --auto-scaling-group-name "{{ASG_NAME}}" `\n  --launch-template "LaunchTemplateId={{LT_ID}},Version=1" `\n  --min-size 1 --max-size 2 --desired-capacity 1 `\n  --vpc-zone-identifier "{{SUBNET_A}},{{SUBNET_B}}" `\n  --health-check-type EC2 --health-check-grace-period 120 `\n  --region {{REGION}} --profile {{PROFILE_ADMIN}}\n\nStart-Sleep -Seconds 15\naws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "{{ASG_NAME}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "AutoScalingGroups[0].Instances[0].InstanceId" --output text',
+              commandBreakdown: [
+                { command: 'create-auto-scaling-group', purpose: 'Crea el grupo con capacidad mínima 1 y máxima 2.' },
+                { command: 'describe-auto-scaling-groups', purpose: 'Obtiene el InstanceId de la instancia inicial lanzada.' },
+              ],
+              outcome: 'El ASG lanzó tu instancia base y capturaste su ID para simular el fallo después.',
             },
           ],
           captureVariables: ['INSTANCE_ID'],
@@ -173,7 +182,13 @@ export const lab09AsgScalingCost: LabDefinition = {
               id: 'l9-cmd-a2',
               title: 'Aplicar Target Tracking Scaling Policy',
               language: 'powershell',
+              explanation:
+                'Fija como meta mantener la CPU promedio en 50%; AWS crea y gestiona las alarmas de escalado y reducción automáticamente.',
               code: '$tt = \'{"TargetValue":50.0,"PredefinedMetricSpecification":{"PredefinedMetricType":"ASGAverageCPUUtilization"}}\'\n$f = Join-Path $env:TEMP "lab09-tt.json"\n$tt | Out-File -Encoding utf8 $f\naws autoscaling put-scaling-policy --auto-scaling-group-name "{{ASG_NAME}}" --policy-name "lab09-cpu-50-target" --policy-type "TargetTrackingScaling" --target-tracking-configuration "file://$f" --region {{REGION}} --profile {{PROFILE_ADMIN}}\nRemove-Item $f',
+              commandBreakdown: [
+                { command: 'put-scaling-policy', purpose: 'Aplica TargetTrackingScaling al 50% de ASGAverageCPUUtilization.' },
+              ],
+              outcome: 'La política quedó activa y generó automáticamente sus alarmas en CloudWatch.',
             },
           ],
         },
@@ -182,6 +197,8 @@ export const lab09AsgScalingCost: LabDefinition = {
     {
       id: 'parte-b',
       title: 'Parte B — Simular fallo de instancia sin generar tráfico caro',
+      partOutcome:
+        'Comprobaste en vivo el auto-healing del ASG al reemplazar una instancia Unhealthy sin necesidad de estresar CPU ni generar carga artificial.',
       steps: [
         {
           id: 'l9-b1',
@@ -192,7 +209,14 @@ export const lab09AsgScalingCost: LabDefinition = {
               id: 'l9-cmd-b1',
               title: 'Simular fallo y consultar actividades de escalado',
               language: 'powershell',
+              explanation:
+                'Inyecta un estado de salud Unhealthy manual para observar cómo responde el ASG en tiempo real.',
               code: 'aws autoscaling set-instance-health --instance-id "{{INSTANCE_ID}}" --health-status Unhealthy --region {{REGION}} --profile {{PROFILE_ADMIN}}\nStart-Sleep -Seconds 20\naws autoscaling describe-scaling-activities --auto-scaling-group-name "{{ASG_NAME}}" --max-items 5 --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Activities[*].{Status:StatusCode,Desc:Description}"',
+              commandBreakdown: [
+                { command: 'set-instance-health Unhealthy', purpose: 'Marca manualmente la instancia como dañada.' },
+                { command: 'describe-scaling-activities', purpose: 'Muestra la terminación y el lanzamiento automático del reemplazo.' },
+              ],
+              outcome: 'Verificas en el log de actividades que Auto Scaling mantiene Desired = 1 automáticamente.',
             },
           ],
         },

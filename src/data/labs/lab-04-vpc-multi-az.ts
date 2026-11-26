@@ -174,6 +174,7 @@ export const lab04VpcMultiAz: LabDefinition = {
     {
       id: 'parte-a',
       title: 'Parte A — Crear VPC y habilitar DNS Hostnames',
+      partOutcome: 'Ya tienes tu propia red virtual aislada (10.20.0.0/16) con soporte de nombres DNS.',
       steps: [
         {
           id: 'l4-a1',
@@ -184,7 +185,10 @@ export const lab04VpcMultiAz: LabDefinition = {
               id: 'l4-cmd-a1',
               title: 'Crear VPC por AWS CLI',
               language: 'powershell',
+              explanation:
+                'Crea el contenedor de red privado con bloque /16 (65,536 direcciones IP) e imprime su ID.',
               code: 'aws ec2 create-vpc --cidr-block "{{VPC_CIDR}}" --tag-specifications "ResourceType=vpc,Tags=[{Key=Name,Value=lab04-vpc-saa}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Vpc.VpcId" --output text',
+              outcome: 'La VPC existe en la región y puedes empezar a dividirla en subredes.',
             },
           ],
           captureVariables: ['VPC_ID'],
@@ -198,7 +202,10 @@ export const lab04VpcMultiAz: LabDefinition = {
               id: 'l4-cmd-a2',
               title: 'Activar enable-dns-hostnames',
               language: 'powershell',
+              explanation:
+                'Por defecto las VPCs nuevas creadas por CLI tienen DNS Hostnames desactivado; esto lo habilita para instancias y PrivateLink.',
               code: 'aws ec2 modify-vpc-attribute --vpc-id "{{VPC_ID}}" --enable-dns-hostnames \'{"Value":true}\' --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              outcome: 'Tus futuros recursos dentro de la VPC recibirán nombres DNS resolubles.',
             },
           ],
         },
@@ -207,6 +214,8 @@ export const lab04VpcMultiAz: LabDefinition = {
     {
       id: 'parte-b',
       title: 'Parte B — Crear 4 Subnets en 2 Zonas de Disponibilidad',
+      partOutcome:
+        'Dividiste la red en 2 AZs con subredes públicas (IP pública automática) y privadas (aisladas).',
       steps: [
         {
           id: 'l4-b1',
@@ -217,7 +226,14 @@ export const lab04VpcMultiAz: LabDefinition = {
               id: 'l4-cmd-b1',
               title: 'Crear subnets públicas',
               language: 'powershell',
+              explanation:
+                'Reserva dos bloques /24 (251 IPs utilizables cada uno) distribuidos en dos Zonas de Disponibilidad para alta disponibilidad.',
               code: 'aws ec2 create-subnet --vpc-id "{{VPC_ID}}" --cidr-block "10.20.1.0/24" --availability-zone "{{REGION}}a" --tag-specifications "ResourceType=subnet,Tags=[{Key=Name,Value=lab04-pub-a}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Subnet.SubnetId" --output text\naws ec2 create-subnet --vpc-id "{{VPC_ID}}" --cidr-block "10.20.2.0/24" --availability-zone "{{REGION}}b" --tag-specifications "ResourceType=subnet,Tags=[{Key=Name,Value=lab04-pub-b}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Subnet.SubnetId" --output text',
+              commandBreakdown: [
+                { command: 'create-subnet ...10.20.1.0/24', purpose: 'Crea la subnet pública en la zona A.' },
+                { command: 'create-subnet ...10.20.2.0/24', purpose: 'Crea la subnet pública en la zona B.' },
+              ],
+              outcome: 'Obtuviste dos subredes en AZs distintas listas para recibir rutas hacia internet.',
             },
           ],
           captureVariables: ['PUB_SUBNET_A', 'PUB_SUBNET_B'],
@@ -231,7 +247,14 @@ export const lab04VpcMultiAz: LabDefinition = {
               id: 'l4-cmd-b2',
               title: 'Activar MapPublicIp y crear subnets privadas',
               language: 'powershell',
+              explanation:
+                'Activa asignación automática de IPv4 pública en las dos primeras subredes y crea las dos subredes privadas (10.20.11.0/24 y 10.20.12.0/24) sin IPs públicas.',
               code: 'aws ec2 modify-subnet-attribute --subnet-id "{{PUB_SUBNET_A}}" --map-public-ip-on-launch --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 modify-subnet-attribute --subnet-id "{{PUB_SUBNET_B}}" --map-public-ip-on-launch --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 create-subnet --vpc-id "{{VPC_ID}}" --cidr-block "10.20.11.0/24" --availability-zone "{{REGION}}a" --tag-specifications "ResourceType=subnet,Tags=[{Key=Name,Value=lab04-priv-a}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Subnet.SubnetId" --output text\naws ec2 create-subnet --vpc-id "{{VPC_ID}}" --cidr-block "10.20.12.0/24" --availability-zone "{{REGION}}b" --tag-specifications "ResourceType=subnet,Tags=[{Key=Name,Value=lab04-priv-b}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Subnet.SubnetId" --output text',
+              commandBreakdown: [
+                { command: 'modify-subnet-attribute', purpose: 'Activa MapPublicIpOnLaunch en ambas subnets públicas.' },
+                { command: 'create-subnet (10.20.11/12)', purpose: 'Crea las dos subnets privadas en AZ-a y AZ-b.' },
+              ],
+              outcome: 'Las 4 subredes de tu arquitectura Multi-AZ quedaron creadas.',
             },
           ],
           captureVariables: ['PRIV_SUBNET_A', 'PRIV_SUBNET_B'],
@@ -241,6 +264,8 @@ export const lab04VpcMultiAz: LabDefinition = {
     {
       id: 'parte-c',
       title: 'Parte C — Internet Gateway y Tablas de Rutas',
+      partOutcome:
+        'Separaste formalmente el tráfico: las subredes públicas salen por IGW y las privadas solo hablan dentro de la VPC.',
       steps: [
         {
           id: 'l4-c1',
@@ -251,13 +276,17 @@ export const lab04VpcMultiAz: LabDefinition = {
               id: 'l4-cmd-c1-create',
               title: 'Crear Internet Gateway',
               language: 'powershell',
+              explanation: 'Crea la puerta de enlace hacia internet (aún suelta sin asociar a ninguna VPC).',
               code: 'aws ec2 create-internet-gateway --tag-specifications "ResourceType=internet-gateway,Tags=[{Key=Name,Value=lab04-igw}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "InternetGateway.InternetGatewayId" --output text',
+              outcome: 'Obtienes el ID del Internet Gateway para adjuntarlo en el siguiente comando.',
             },
             {
               id: 'l4-cmd-c1-attach',
               title: 'Adjuntar IGW a la VPC',
               language: 'powershell',
+              explanation: 'Conecta físicamente el Internet Gateway con tu VPC (1 VPC admite máximo 1 IGW).',
               code: 'aws ec2 attach-internet-gateway --internet-gateway-id "{{IGW_ID}}" --vpc-id "{{VPC_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              outcome: 'Tu VPC ya tiene puerta hacia internet disponible para usarla en Route Tables.',
             },
           ],
           captureVariables: ['IGW_ID'],
@@ -271,13 +300,27 @@ export const lab04VpcMultiAz: LabDefinition = {
               id: 'l4-cmd-c2-rt',
               title: 'Crear tablas de rutas pública y privada',
               language: 'powershell',
+              explanation:
+                'Crea dos tablas explícitas en lugar de depender de la tabla principal por defecto de la VPC.',
               code: 'aws ec2 create-route-table --vpc-id "{{VPC_ID}}" --tag-specifications "ResourceType=route-table,Tags=[{Key=Name,Value=lab04-public-rt}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "RouteTable.RouteTableId" --output text\naws ec2 create-route-table --vpc-id "{{VPC_ID}}" --tag-specifications "ResourceType=route-table,Tags=[{Key=Name,Value=lab04-private-rt}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "RouteTable.RouteTableId" --output text',
+              commandBreakdown: [
+                { command: 'create-route-table (public-rt)', purpose: 'Crea la tabla que tendrá salida a internet.' },
+                { command: 'create-route-table (private-rt)', purpose: 'Crea la tabla aislada que conservará solo la ruta local.' },
+              ],
+              outcome: 'Tienes ambos Route Table IDs listos para definir sus rutas y asociaciones.',
             },
             {
               id: 'l4-cmd-c2-assoc',
               title: 'Agregar ruta 0.0.0.0/0 -> IGW y asociar las 4 subnets',
               language: 'powershell',
+              explanation:
+                'Agrega la ruta por defecto hacia el IGW en la tabla pública y vincula explícitamente cada subnet a su tabla.',
               code: 'aws ec2 create-route --route-table-id "{{PUB_RT_ID}}" --destination-cidr-block "0.0.0.0/0" --gateway-id "{{IGW_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 associate-route-table --subnet-id "{{PUB_SUBNET_A}}" --route-table-id "{{PUB_RT_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 associate-route-table --subnet-id "{{PUB_SUBNET_B}}" --route-table-id "{{PUB_RT_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 associate-route-table --subnet-id "{{PRIV_SUBNET_A}}" --route-table-id "{{PRIV_RT_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 associate-route-table --subnet-id "{{PRIV_SUBNET_B}}" --route-table-id "{{PRIV_RT_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'aws ec2 create-route', purpose: 'Agrega 0.0.0.0/0 -> IGW en la tabla pública (define qué subnet es pública).' },
+                { command: 'associate-route-table (x4)', purpose: 'Asocia las 2 subnets públicas a Public-RT y las 2 privadas a Private-RT.' },
+              ],
+              outcome: 'Todas las subredes quedan correctamente enrutadas según su capa pública o privada.',
             },
           ],
           captureVariables: ['PUB_RT_ID', 'PRIV_RT_ID'],

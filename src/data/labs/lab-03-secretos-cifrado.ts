@@ -128,6 +128,8 @@ export const lab03SecretosCifrado: LabDefinition = {
       id: 'parte-a',
       title: 'Parte A — Crear Parámetros Jerárquicos String y SecureString',
       subtitle: 'Al no pasar --key-id, AWS usa gratis alias/aws/ssm.',
+      partOutcome:
+        'Almacenaste configuración y un secreto cifrado en KMS organizados por ruta jerárquica con costo USD 0.00.',
       steps: [
         {
           id: 'l3-a1',
@@ -138,7 +140,15 @@ export const lab03SecretosCifrado: LabDefinition = {
               id: 'l3-cmd-a1',
               title: 'Crear parámetros en SSM Parameter Store',
               language: 'powershell',
+              explanation:
+                'Registra dos parámetros bajo la misma jerarquía: uno sin cifrado adicional (String) para datos no sensibles y otro cifrado con KMS (SecureString).',
               code: 'aws ssm put-parameter `\n  --name "{{PARAM_PREFIX}}/db-host" `\n  --value "{{DB_HOST}}" `\n  --type "String" `\n  --region {{REGION}} --profile {{PROFILE_ADMIN}}\n\naws ssm put-parameter `\n  --name "{{PARAM_PREFIX}}/db-password" `\n  --value "{{SECRET_VALUE}}" `\n  --type "SecureString" `\n  --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'put-parameter --type String', purpose: 'Guarda configuración no sensible (host) en texto plano.' },
+                { command: 'put-parameter --type SecureString', purpose: 'Cifra el secreto automáticamente con la llave gratuita alias/aws/ssm.' },
+              ],
+              outcome:
+                'Ambos parámetros quedan disponibles bajo {{PARAM_PREFIX}} sin usar llaves pagadas ni Secrets Manager.',
             },
           ],
         },
@@ -147,6 +157,8 @@ export const lab03SecretosCifrado: LabDefinition = {
     {
       id: 'parte-b',
       title: 'Parte B — Comparar lectura cifrada vs descifrada y consulta por ruta',
+      partOutcome:
+        'Viste cómo AWS protege el valor cifrado por defecto y cómo una aplicación carga todas sus variables por ruta en una sola llamada.',
       steps: [
         {
           id: 'l3-b1',
@@ -157,7 +169,14 @@ export const lab03SecretosCifrado: LabDefinition = {
               id: 'l3-cmd-b1',
               title: 'Comparar ciphertext vs texto plano',
               language: 'powershell',
+              explanation:
+                'Ejecuta dos lecturas del mismo parámetro para comprobar cuándo SSM devuelve el bloque cifrado y cuándo invoca a KMS para descifrarlo.',
               code: 'aws ssm get-parameter --name "{{PARAM_PREFIX}}/db-password" --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ssm get-parameter --name "{{PARAM_PREFIX}}/db-password" --with-decryption --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'get-parameter (sin bandera)', purpose: 'Devuelve el valor cifrado en Base64 sin llamar a kms:Decrypt.' },
+                { command: 'get-parameter --with-decryption', purpose: 'Usa KMS para devolver el secreto en texto plano.' },
+              ],
+              outcome: 'Comprobaste en vivo la diferencia entre leer el ciphertext y descifrar con KMS.',
             },
           ],
         },
@@ -170,7 +189,10 @@ export const lab03SecretosCifrado: LabDefinition = {
               id: 'l3-cmd-b2',
               title: 'Consultar por ruta recursiva',
               language: 'powershell',
+              explanation:
+                'Obtiene todos los parámetros de un entorno o aplicación en una sola petición en vez de consultar uno por uno.',
               code: 'aws ssm get-parameters-by-path --path "{{PARAM_PREFIX}}" --recursive --with-decryption --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              outcome: 'Recuperas en lote tanto la configuración String como los secretos SecureString.',
             },
           ],
         },

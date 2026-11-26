@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
+  CheckCircle2,
   CheckSquare,
   Clock,
   DollarSign,
@@ -404,6 +405,18 @@ export function LabWorkspace({
                     );
                   })}
                 </div>
+
+                {part.partOutcome && (
+                  <div className="flex items-start gap-2.5 rounded border border-emerald-500/30 bg-emerald-950/20 px-4 py-3 text-xs leading-relaxed text-emerald-100">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <div>
+                      <div className="font-semibold text-emerald-300">
+                        Qué lograste en esta parte
+                      </div>
+                      <p className="mt-0.5 text-[#d5e8df]">{part.partOutcome}</p>
+                    </div>
+                  </div>
+                )}
               </section>
             ))}
           </>

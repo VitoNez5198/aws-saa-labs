@@ -154,6 +154,8 @@ export const lab02IamRolesSts: LabDefinition = {
       id: 'parte-a',
       title: 'Parte A — Crear Bucket S3 y Política JSON de Menor Privilegio',
       subtitle: 'Primero define un nombre único global para tu bucket arriba.',
+      partOutcome:
+        'Ya tienes un bucket privado con un archivo de prueba y una política IAM reutilizable que autoriza únicamente listar ese bucket y leer sus objetos.',
       steps: [
         {
           id: 'l2-a1',
@@ -164,7 +166,15 @@ export const lab02IamRolesSts: LabDefinition = {
               id: 'l2-cmd-a1',
               title: 'Crear bucket y subir objeto',
               language: 'powershell',
+              explanation:
+                'Prepara el recurso S3 objetivo y sube un archivo temporal para comprobar después que la EC2 puede leerlo.',
               code: 'aws s3 mb "s3://{{BUCKET_NAME}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}\n"Secreto legible solo mediante IAM Role" | Out-File -Encoding utf8 nota.txt\naws s3 cp nota.txt "s3://{{BUCKET_NAME}}/nota.txt" --profile {{PROFILE_ADMIN}}\nRemove-Item nota.txt',
+              commandBreakdown: [
+                { command: 'aws s3 mb', purpose: 'Crea el bucket S3 en la región indicada.' },
+                { command: 'aws s3 cp', purpose: 'Sube el archivo nota.txt al bucket recién creado.' },
+                { command: 'Remove-Item nota.txt', purpose: 'Limpia el archivo temporal de tu PC.' },
+              ],
+              outcome: 'Creaste el bucket privado en S3 con el archivo nota.txt listo para las pruebas.',
             },
           ],
         },
@@ -177,13 +187,24 @@ export const lab02IamRolesSts: LabDefinition = {
               id: 'l2-cmd-a2-json',
               title: 'Política JSON personalizada (menor privilegio)',
               language: 'json',
+              explanation:
+                'Define la política con dos declaraciones separadas porque en S3 listar el bucket y leer objetos usan ARNs distintos.',
               code: '{\n  "Version": "2012-10-17",\n  "Statement": [\n    {\n      "Sid": "ListBucketName",\n      "Effect": "Allow",\n      "Action": "s3:ListBucket",\n      "Resource": "arn:aws:s3:::{{BUCKET_NAME}}"\n    },\n    {\n      "Sid": "ReadObjectsInBucket",\n      "Effect": "Allow",\n      "Action": "s3:GetObject",\n      "Resource": "arn:aws:s3:::{{BUCKET_NAME}}/*"\n    }\n  ]\n}',
+              outcome: 'Visualizas la diferencia exacta entre el ARN del bucket y el ARN de objetos (/*).',
             },
             {
               id: 'l2-cmd-a2-cli',
               title: 'Crear política en IAM desde PowerShell',
               language: 'powershell',
+              explanation:
+                'Registra el JSON como una política administrada por el cliente en IAM y devuelve su ARN.',
               code: '$policyDoc = @\'\n{\n  "Version": "2012-10-17",\n  "Statement": [\n    {"Sid": "ListBucketName", "Effect": "Allow", "Action": "s3:ListBucket", "Resource": "arn:aws:s3:::{{BUCKET_NAME}}"},\n    {"Sid": "ReadObjectsInBucket", "Effect": "Allow", "Action": "s3:GetObject", "Resource": "arn:aws:s3:::{{BUCKET_NAME}}/*"}\n  ]\n}\n\'@\n$tmp = Join-Path $env:TEMP "lab02-policy.json"\n$policyDoc | Out-File -Encoding utf8 $tmp\naws iam create-policy --policy-name "Lab02-S3-ReadOnly-Bucket" --policy-document "file://$tmp" --profile {{PROFILE_ADMIN}} --query "Policy.Arn" --output text\nRemove-Item $tmp',
+              commandBreakdown: [
+                { command: 'Out-File ... $tmp', purpose: 'Guarda el JSON temporalmente para pasarlo a la CLI.' },
+                { command: 'aws iam create-policy', purpose: 'Crea la política en IAM e imprime su ARN.' },
+                { command: 'Remove-Item $tmp', purpose: 'Borra el archivo JSON temporal de tu disco.' },
+              ],
+              outcome: 'La política quedó guardada en IAM y tienes su ARN para adjuntarla al rol.',
             },
           ],
           captureVariables: ['POLICY_ARN'],
@@ -195,6 +216,8 @@ export const lab02IamRolesSts: LabDefinition = {
       id: 'parte-b',
       title: 'Parte B — Crear IAM Role e Instance Profile para EC2',
       subtitle: 'Permite a ec2.amazonaws.com hacer sts:AssumeRole.',
+      partOutcome:
+        'Tienes un IAM Role con Trust Policy para EC2, permisos limitados a tu bucket y un Instance Profile listo para asociar a cualquier instancia sin reiniciar.',
       steps: [
         {
           id: 'l2-b1',
@@ -205,7 +228,17 @@ export const lab02IamRolesSts: LabDefinition = {
               id: 'l2-cmd-b1',
               title: 'Crear IAM Role e Instance Profile por CLI',
               language: 'powershell',
+              explanation:
+                'Crea el rol que puede asumir el servicio EC2, le adjunta los permisos de lectura S3 y lo empaqueta en un Instance Profile (en consola esto es automático, pero en CLI es explícito).',
               code: '$trust = \'{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}\'\n$tmpTrust = Join-Path $env:TEMP "lab02-trust.json"\n$trust | Out-File -Encoding utf8 $tmpTrust\naws iam create-role --role-name "{{ROLE_NAME}}" --assume-role-policy-document "file://$tmpTrust" --profile {{PROFILE_ADMIN}}\nRemove-Item $tmpTrust\naws iam attach-role-policy --role-name "{{ROLE_NAME}}" --policy-arn "{{POLICY_ARN}}" --profile {{PROFILE_ADMIN}}\naws iam create-instance-profile --instance-profile-name "{{ROLE_NAME}}-Profile" --profile {{PROFILE_ADMIN}}\naws iam add-role-to-instance-profile --instance-profile-name "{{ROLE_NAME}}-Profile" --role-name "{{ROLE_NAME}}" --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'aws iam create-role', purpose: 'Crea el rol con la Trust Policy que autoriza a ec2.amazonaws.com.' },
+                { command: 'aws iam attach-role-policy', purpose: 'Vincula la política S3 de menor privilegio al rol.' },
+                { command: 'aws iam create-instance-profile', purpose: 'Crea el contenedor que permite pasar un rol a instancias EC2.' },
+                { command: 'aws iam add-role-to-instance-profile', purpose: 'Inserta el IAM Role dentro del Instance Profile.' },
+              ],
+              outcome:
+                'El Instance Profile {{ROLE_NAME}}-Profile quedó listo para entregar credenciales STS a tu EC2.',
             },
           ],
         },
@@ -215,6 +248,8 @@ export const lab02IamRolesSts: LabDefinition = {
       id: 'parte-c',
       title: 'Parte C — Probar EC2 sin rol vs con IAM Role en caliente',
       subtitle: 'Usa EC2 Instance Connect en el navegador para evitar llaves .pem.',
+      partOutcome:
+        'Comprobaste primero que la EC2 sin rol no tiene credenciales y luego le inyectaste acceso temporal S3 sin reiniciar ni guardar llaves.',
       steps: [
         {
           id: 'l2-c1',
@@ -237,7 +272,11 @@ export const lab02IamRolesSts: LabDefinition = {
               id: 'l2-cmd-c2',
               title: 'Asociar Instance Profile a la EC2',
               language: 'powershell',
+              explanation:
+                'Adjunta el Instance Profile a una instancia EC2 ya encendida sin necesidad de detenerla.',
               code: 'aws ec2 associate-iam-instance-profile `\n  --instance-id "{{INSTANCE_ID}}" `\n  --iam-instance-profile Name="{{ROLE_NAME}}-Profile" `\n  --region {{REGION}} `\n  --profile {{PROFILE_ADMIN}}',
+              outcome:
+                'La EC2 recibe credenciales temporales automáticamente vía IMDSv2 en pocos segundos.',
             },
           ],
         },

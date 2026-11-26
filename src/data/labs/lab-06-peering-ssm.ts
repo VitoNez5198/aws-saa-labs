@@ -148,6 +148,8 @@ export const lab06PeeringSsm: LabDefinition = {
     {
       id: 'parte-a',
       title: 'Parte A — Crear VPC A y VPC B y obtener sus Route Tables',
+      partOutcome:
+        'Tienes dos VPCs independientes con bloques CIDR no superpuestos (10.30.0.0/16 y 10.40.0.0/16) y sus tablas de rutas listas.',
       steps: [
         {
           id: 'l6-a1',
@@ -158,7 +160,14 @@ export const lab06PeeringSsm: LabDefinition = {
               id: 'l6-cmd-a1',
               title: 'Crear VPC A y VPC B',
               language: 'powershell',
+              explanation:
+                'Crea las dos redes virtuales que se comunicarán por VPC Peering asegurándote de que sus CIDRs no coincidan.',
               code: 'aws ec2 create-vpc --cidr-block "10.30.0.0/16" --tag-specifications "ResourceType=vpc,Tags=[{Key=Name,Value=lab06-vpc-a}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Vpc.VpcId" --output text\naws ec2 create-vpc --cidr-block "10.40.0.0/16" --tag-specifications "ResourceType=vpc,Tags=[{Key=Name,Value=lab06-vpc-b}]" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Vpc.VpcId" --output text',
+              commandBreakdown: [
+                { command: 'create-vpc (10.30.0.0/16)', purpose: 'Crea VPC A e imprime su ID.' },
+                { command: 'create-vpc (10.40.0.0/16)', purpose: 'Crea VPC B con CIDR distinto e imprime su ID.' },
+              ],
+              outcome: 'Ambas VPCs existen aisladas y sin conflicto de rangos IP.',
             },
           ],
           captureVariables: ['VPC_A_ID', 'VPC_B_ID'],
@@ -172,7 +181,13 @@ export const lab06PeeringSsm: LabDefinition = {
               id: 'l6-cmd-a2',
               title: 'Consultar Route Tables',
               language: 'powershell',
+              explanation: 'Recupera los IDs de las tablas de rutas principales creadas automáticamente con cada VPC.',
               code: 'aws ec2 describe-route-tables --filters "Name=vpc-id,Values={{VPC_A_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "RouteTables[0].RouteTableId" --output text\naws ec2 describe-route-tables --filters "Name=vpc-id,Values={{VPC_B_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "RouteTables[0].RouteTableId" --output text',
+              commandBreakdown: [
+                { command: 'describe-route-tables (VPC A)', purpose: 'Obtiene el ID de la Route Table de VPC A.' },
+                { command: 'describe-route-tables (VPC B)', purpose: 'Obtiene el ID de la Route Table de VPC B.' },
+              ],
+              outcome: 'Ya conoces ambas tablas donde agregarás las rutas simétricas del peering.',
             },
           ],
           captureVariables: ['RT_A_ID', 'RT_B_ID'],
@@ -182,6 +197,7 @@ export const lab06PeeringSsm: LabDefinition = {
     {
       id: 'parte-b',
       title: 'Parte B — Crear y Aceptar el VPC Peering',
+      partOutcome: 'Estableciste el enlace de peering en estado active entre VPC A y VPC B (USD 0.00/h).',
       steps: [
         {
           id: 'l6-b1',
@@ -192,13 +208,17 @@ export const lab06PeeringSsm: LabDefinition = {
               id: 'l6-cmd-b1-create',
               title: 'Crear VPC Peering',
               language: 'powershell',
+              explanation: 'Envía la solicitud de peering desde VPC A hacia VPC B (queda en pending-acceptance).',
               code: 'aws ec2 create-vpc-peering-connection --vpc-id "{{VPC_A_ID}}" --peer-vpc-id "{{VPC_B_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "VpcPeeringConnection.VpcPeeringConnectionId" --output text',
+              outcome: 'Se creó la conexión pcx-... esperando confirmación del lado receptor.',
             },
             {
               id: 'l6-cmd-b1-accept',
               title: 'Aceptar VPC Peering',
               language: 'powershell',
+              explanation: 'Acepta formalmente el peering en la VPC destino para pasar el enlace a estado active.',
               code: 'aws ec2 accept-vpc-peering-connection --vpc-peering-connection-id "{{PEERING_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              outcome: 'El enlace queda activo, aunque todavía falta configurar el enrutamiento.',
             },
           ],
           captureVariables: ['PEERING_ID'],
@@ -208,6 +228,8 @@ export const lab06PeeringSsm: LabDefinition = {
     {
       id: 'parte-c',
       title: 'Parte C — Rutas Simétricas y Política SSM Session Manager',
+      partOutcome:
+        'Dejaste habilitado el tráfico bidireccional entre ambas VPCs y revisaste el rol administrado para acceder sin SSH.',
       steps: [
         {
           id: 'l6-c1',
@@ -218,7 +240,14 @@ export const lab06PeeringSsm: LabDefinition = {
               id: 'l6-cmd-c1',
               title: 'Crear rutas simétricas hacia pcx',
               language: 'powershell',
+              explanation:
+                'Agrega la ruta de ida en VPC A hacia 10.40.0.0/16 y la ruta de retorno en VPC B hacia 10.30.0.0/16.',
               code: 'aws ec2 create-route --route-table-id "{{RT_A_ID}}" --destination-cidr-block "10.40.0.0/16" --vpc-peering-connection-id "{{PEERING_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 create-route --route-table-id "{{RT_B_ID}}" --destination-cidr-block "10.30.0.0/16" --vpc-peering-connection-id "{{PEERING_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'create-route (RT_A -> 10.40)', purpose: 'Envía paquetes hacia VPC B a través del peering.' },
+                { command: 'create-route (RT_B -> 10.30)', purpose: 'Permite que las respuestas regresen desde VPC B hacia VPC A.' },
+              ],
+              outcome: 'El enrutamiento privado bidireccional queda completamente funcional.',
             },
           ],
         },
@@ -231,7 +260,10 @@ export const lab06PeeringSsm: LabDefinition = {
               id: 'l6-cmd-c2',
               title: 'Consultar política administrada SSM Core',
               language: 'powershell',
+              explanation:
+                'Muestra la política oficial de AWS que adjuntarías a un IAM Role de EC2 para abrir consola vía Session Manager sin puerto 22.',
               code: 'aws iam get-policy --policy-arn "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore" --profile {{PROFILE_ADMIN}}',
+              outcome: 'Validas cómo SSM elimina la necesidad de Bastion Hosts y llaves .pem.',
             },
           ],
         },

@@ -182,6 +182,8 @@ export const lab08AlbAsg: LabDefinition = {
     {
       id: 'parte-a',
       title: 'Parte A — Encadenar SG-ALB y SG-EC2',
+      partOutcome:
+        'Aseguraste tus futuras instancias EC2 para que acepten HTTP 80 únicamente cuando el tráfico proviene del ALB.',
       steps: [
         {
           id: 'l8-a1',
@@ -192,13 +194,27 @@ export const lab08AlbAsg: LabDefinition = {
               id: 'l8-cmd-a1',
               title: 'Crear ambos Security Groups',
               language: 'powershell',
+              explanation:
+                'Crea dos firewalls separados: uno público para el balanceador y otro interno para la flota de instancias.',
               code: 'aws ec2 create-security-group --group-name "lab08-sg-alb" --description "ALB HTTP 80 publico" --vpc-id "{{VPC_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "GroupId" --output text\naws ec2 create-security-group --group-name "lab08-sg-ec2" --description "Solo acepta desde SG-ALB" --vpc-id "{{VPC_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "GroupId" --output text',
+              commandBreakdown: [
+                { command: 'create-security-group (sg-alb)', purpose: 'Security Group de entrada pública al ALB.' },
+                { command: 'create-security-group (sg-ec2)', purpose: 'Security Group privado para instancias del ASG.' },
+              ],
+              outcome: 'Tienes los dos IDs listos para encadenar sus reglas.',
             },
             {
               id: 'l8-cmd-a1-rules',
               title: 'Configurar reglas encadenadas',
               language: 'powershell',
+              explanation:
+                'Abre puerto 80 en SG-ALB hacia internet y limita el puerto 80 en SG-EC2 exclusivamente al origen SG-ALB.',
               code: 'aws ec2 authorize-security-group-ingress --group-id "{{SG_ALB_ID}}" --protocol tcp --port 80 --cidr "0.0.0.0/0" --region {{REGION}} --profile {{PROFILE_ADMIN}}\naws ec2 authorize-security-group-ingress --group-id "{{SG_EC2_ID}}" --protocol tcp --port 80 --source-group "{{SG_ALB_ID}}" --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              commandBreakdown: [
+                { command: 'ingress --cidr 0.0.0.0/0', purpose: 'Permite tráfico web público hacia el ALB.' },
+                { command: 'ingress --source-group SG_ALB', purpose: 'Bloquea acceso directo a las EC2; solo pasa lo que viene del ALB.' },
+              ],
+              outcome: 'Queda aplicada la defensa en profundidad entre balanceador y servidores.',
             },
           ],
           captureVariables: ['SG_ALB_ID', 'SG_EC2_ID'],
@@ -208,6 +224,8 @@ export const lab08AlbAsg: LabDefinition = {
     {
       id: 'parte-b',
       title: 'Parte B — Crear Target Group, ALB Multi-AZ y Listener 80',
+      partOutcome:
+        'Publicaste un punto de entrada único Multi-AZ con chequeo de salud HTTP listo para recibir las instancias del Auto Scaling.',
       steps: [
         {
           id: 'l8-b1',
@@ -218,13 +236,19 @@ export const lab08AlbAsg: LabDefinition = {
               id: 'l8-cmd-b1-tg',
               title: 'Crear Target Group HTTP',
               language: 'powershell',
+              explanation:
+                'Crea el grupo de destinos donde se registrarán las instancias y configura el Health Check en "/".',
               code: 'aws elbv2 create-target-group --name "lab08-web-tg" --protocol HTTP --port 80 --vpc-id "{{VPC_ID}}" --health-check-path "/" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "TargetGroups[0].TargetGroupArn" --output text',
+              outcome: 'Obtienes el ARN del Target Group para conectarlo al Listener y al ASG.',
             },
             {
               id: 'l8-cmd-b1-alb',
               title: 'Crear ALB Multi-AZ y obtener DNS',
               language: 'powershell',
+              explanation:
+                'Despliega el Application Load Balancer en dos Zonas de Disponibilidad y devuelve su ARN y nombre DNS.',
               code: 'aws elbv2 create-load-balancer --name "lab08-alb" --subnets "{{PUB_SUBNET_A}}" "{{PUB_SUBNET_B}}" --security-groups "{{SG_ALB_ID}}" --scheme internet-facing --type application --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "LoadBalancers[0].[LoadBalancerArn,DNSName]" --output text',
+              outcome: 'El ALB quedó aprovisionado en dos AZs con un único DNS público.',
             },
           ],
           captureVariables: ['TG_ARN', 'ALB_ARN', 'ALB_DNS'],
@@ -238,7 +262,9 @@ export const lab08AlbAsg: LabDefinition = {
               id: 'l8-cmd-b2',
               title: 'Crear Listener en puerto 80',
               language: 'powershell',
+              explanation: 'Conecta el puerto 80 entrante del ALB con el Target Group creado en el paso anterior.',
               code: 'aws elbv2 create-listener --load-balancer-arn "{{ALB_ARN}}" --protocol HTTP --port 80 --default-actions "Type=forward,TargetGroupArn={{TG_ARN}}" --region {{REGION}} --profile {{PROFILE_ADMIN}} --query "Listeners[0].ListenerArn" --output text',
+              outcome: 'El ALB ya sabe reenviar todas las peticiones HTTP al Target Group.',
             },
           ],
           captureVariables: ['LISTENER_ARN'],
@@ -248,6 +274,8 @@ export const lab08AlbAsg: LabDefinition = {
     {
       id: 'parte-c',
       title: 'Parte C — Crear Auto Scaling Group Multi-AZ con HealthCheck ELB',
+      partOutcome:
+        'Tu arquitectura ya mantiene automáticamente 2 instancias activas repartidas en 2 AZs y las reemplaza si falla la respuesta HTTP.',
       steps: [
         {
           id: 'l8-c1',
@@ -258,7 +286,11 @@ export const lab08AlbAsg: LabDefinition = {
               id: 'l8-cmd-c1',
               title: 'Crear Auto Scaling Group Multi-AZ',
               language: 'powershell',
+              explanation:
+                'Crea el grupo de escalado en ambas subnets, registra sus instancias automáticamente en el Target Group y activa Health Checks tipo ELB.',
               code: 'aws autoscaling create-auto-scaling-group `\n  --auto-scaling-group-name "lab08-web-asg" `\n  --launch-template "LaunchTemplateId={{LT_ID}},Version=$Latest" `\n  --min-size 2 --max-size 3 --desired-capacity 2 `\n  --vpc-zone-identifier "{{PUB_SUBNET_A}},{{PUB_SUBNET_B}}" `\n  --target-group-arns "{{TG_ARN}}" `\n  --health-check-type ELB `\n  --health-check-grace-period 180 `\n  --region {{REGION}} --profile {{PROFILE_ADMIN}}',
+              outcome:
+                'El ASG lanza 2 instancias (1 por AZ), las registra en el ALB y vigila la salud real de la aplicación.',
             },
           ],
         },
